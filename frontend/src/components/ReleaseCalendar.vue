@@ -259,119 +259,129 @@ export default {
 </script>
 
 <style scoped>
-.cal-page { display: flex; flex-direction: column; height: calc(100vh - 60px); padding: 20px 24px; gap: 16px; box-sizing: border-box }
+.cal-page { display: flex; flex-direction: column; height: calc(100vh - 56px); padding: 32px 32px; gap: 20px; box-sizing: border-box; max-width: 1400px; margin: 0 auto; width: 100% }
 
-.cal-topbar { display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-shrink: 0 }
-.cal-title  { font-size: 18px; font-weight: 700; color: var(--text); margin-bottom: 2px }
-.cal-desc   { font-size: 13px; color: var(--muted) }
-.cal-controls { display: flex; flex-direction: column; align-items: flex-end; gap: 8px }
-.legend-row { display: flex; align-items: center; gap: 8px }
-.legend-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0 }
+.cal-topbar { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; flex-shrink: 0 }
+.cal-title  { font-size: 24px; font-weight: 800; color: var(--text); margin-bottom: 5px; letter-spacing: -.02em }
+.cal-desc   { font-size: 13px; color: var(--text-sub); font-weight: 500 }
+.cal-controls { display: flex; flex-direction: column; align-items: flex-end; gap: 10px }
+.legend-row { display: flex; align-items: center; gap: 9px }
+.legend-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0 }
 .ld-done    { background: var(--green) }
-.ld-progress{ background: #4a90d9 }
+.ld-progress{ background: var(--primary) }
 .ld-risk    { background: var(--yellow) }
 .ld-overdue { background: var(--red) }
-.ld-pending { background: var(--muted) }
-.legend-lbl { font-size: 11px; color: var(--muted) }
-.nav-row { display: flex; align-items: center; gap: 6px }
-.nav-btn { background: var(--bg2); border: 1px solid var(--border2); border-radius: 7px; color: var(--text); width: 30px; height: 30px; cursor: pointer; font-size: 18px; display: flex; align-items: center; justify-content: center; font-family: inherit; transition: background .15s }
-.nav-btn:hover { background: var(--bg3) }
-.month-label { font-size: 15px; font-weight: 700; color: var(--text); min-width: 100px; text-align: center }
-.today-btn { background: var(--primary); color: #fff; border: none; border-radius: 7px; padding: 5px 12px; font-size: 12px; font-weight: 600; cursor: pointer; font-family: inherit }
+.ld-pending { background: var(--faint) }
+.legend-lbl { font-size: 12px; color: var(--text-sub); font-weight: 500; margin-right: 4px }
+.nav-row { display: flex; align-items: center; gap: 7px }
+.nav-btn { background: var(--bg2); border: 1px solid var(--border2); border-radius: 8px; color: var(--text); width: 34px; height: 34px; cursor: pointer; font-size: 17px; display: flex; align-items: center; justify-content: center; font-family: inherit; transition: background .15s }
+.nav-btn:hover { background: var(--bg3); border-color: var(--primary) }
+.month-label { font-size: 15px; font-weight: 800; color: var(--text); min-width: 110px; text-align: center; letter-spacing: -.02em }
+.today-btn { background: var(--primary); color: #fff; border: none; border-radius: 8px; padding: 8px 14px; font-size: 13px; font-weight: 700; cursor: pointer; font-family: inherit }
 .today-btn:hover { background: var(--primary-hover) }
 
-.loading-wrap { display: flex; align-items: center; justify-content: center; gap: 10px; flex: 1; color: var(--muted) }
-.loading-spinner { width: 20px; height: 20px; border: 2px solid var(--border2); border-top-color: var(--amber); border-radius: 50%; animation: spin 1s linear infinite }
+.loading-wrap { display: flex; align-items: center; justify-content: center; gap: 10px; flex: 1; color: var(--text-sub); font-size: 13px }
+.loading-spinner { width: 22px; height: 22px; border: 2px solid var(--bg3); border-top-color: var(--primary); border-radius: 50%; animation: spin 1s linear infinite }
+.loading-text { font-weight: 500 }
 @keyframes spin { to { transform: rotate(360deg) } }
 
-.cal-body { display: grid; grid-template-columns: 1fr 260px; gap: 16px; flex: 1; min-height: 0 }
+.cal-body { display: grid; grid-template-columns: 1fr 300px; gap: 18px; flex: 1; min-height: 0 }
 
 /* 캘린더 메인 */
-.cal-main { background: var(--bg2); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column }
-.weekday-row { display: grid; grid-template-columns: repeat(7, 1fr); border-bottom: 1px solid var(--border); flex-shrink: 0 }
-.weekday-cell { text-align: center; padding: 8px 4px; font-size: 11px; font-weight: 700; color: var(--muted); letter-spacing: .06em; text-transform: uppercase }
+.cal-main { background: var(--bg2); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; box-shadow: var(--shadow-sm) }
+.weekday-row { display: grid; grid-template-columns: repeat(7, 1fr); border-bottom: 1px solid var(--border); flex-shrink: 0; background: var(--bg3) }
+.weekday-cell { text-align: center; padding: 10px 4px; font-size: 12px; font-weight: 700; color: var(--text-sub); letter-spacing: .02em }
 .weekday-cell.sunday   { color: var(--red) }
-.weekday-cell.saturday { color: #4a90d9 }
+.weekday-cell.saturday { color: var(--primary) }
 .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); flex: 1; min-height: 0 }
-.cal-cell { border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); padding: 6px 5px; transition: background .12s; display: flex; flex-direction: column; overflow: hidden }
+.cal-cell { border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); padding: 7px 6px; transition: background .12s; display: flex; flex-direction: column; overflow: hidden; min-height: 82px }
 .cal-cell:hover { background: var(--bg3) }
 .cal-cell:nth-child(7n) { border-right: none }
-.other-month   { opacity: .3 }
-.today-cell    { background: rgba(53,99,233,.05) }
+.other-month   { opacity: .35 }
+.today-cell    { background: var(--primary-dim) }
 .sunday-cell   .cell-num { color: var(--red) }
-.saturday-cell .cell-num { color: #4a90d9 }
-.cell-num  { font-size: 12px; font-weight: 500; color: var(--text); margin-bottom: 3px; flex-shrink: 0 }
-.today-num { background: var(--primary); color: #fff; width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 11px }
+.saturday-cell .cell-num { color: var(--primary) }
+.cell-num  { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 4px; flex-shrink: 0; letter-spacing: -.01em }
+.today-num { background: var(--primary); color: #fff; width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 12px }
 .cell-events { display: flex; flex-direction: column; gap: 2px; overflow: hidden }
-.cell-ev   { display: flex; align-items: center; gap: 4px; border-radius: 3px; padding: 1px 4px; cursor: pointer; transition: opacity .12s }
+.cell-ev   { display: flex; align-items: center; gap: 5px; border-radius: 4px; padding: 2px 5px; cursor: pointer; transition: opacity .12s }
 .cell-ev:hover { opacity: .75 }
-.cev-bar   { width: 3px; height: 10px; border-radius: 2px; flex-shrink: 0 }
-.cev-text  { font-size: 10px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
-.cell-more { font-size: 10px; color: var(--muted); padding-left: 7px }
+.cev-bar   { width: 3px; height: 11px; border-radius: 2px; flex-shrink: 0 }
+.cev-text  { font-size: 11px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: -.01em }
+.cell-more { font-size: 11px; color: var(--muted); padding-left: 8px; font-weight: 500 }
 
 .cev-done     .cev-bar { background: var(--green) } .cev-done     .cev-text { color: var(--green) }
-.cev-progress .cev-bar { background: #4a90d9 }  .cev-progress .cev-text { color: #2a72c8 }
+.cev-progress .cev-bar { background: var(--primary) }  .cev-progress .cev-text { color: var(--primary) }
 .cev-risk     .cev-bar { background: var(--yellow) } .cev-risk    .cev-text { color: var(--yellow) }
 .cev-overdue  .cev-bar { background: var(--red) }   .cev-overdue  .cev-text { color: var(--red) }
 .cev-pending  .cev-bar { background: var(--muted) } .cev-pending  .cev-text { color: var(--muted) }
 
 /* 사이드 패널 */
 .side-panel { display: flex; flex-direction: column; gap: 12px; overflow-y: auto; min-height: 0 }
-.summary-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; flex-shrink: 0 }
-.sum-card  { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 12px 8px; text-align: center }
-.sum-num   { font-size: 20px; font-weight: 700; font-family: 'DM Mono', monospace; color: var(--text) }
+.summary-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 9px; flex-shrink: 0 }
+.sum-card  { background: var(--bg2); border: 1px solid var(--border); border-radius: 11px; padding: 14px 8px; text-align: center }
+.sum-num   { font-size: 20px; font-weight: 800; color: var(--text); letter-spacing: -.02em }
 .sum-num.red    { color: var(--red) }
 .sum-num.yellow { color: var(--yellow) }
 .sum-num.green  { color: var(--green) }
-.sum-label { font-size: 10px; color: var(--muted); margin-top: 2px }
+.sum-label { font-size: 11px; color: var(--text-sub); margin-top: 4px; font-weight: 500 }
 
-.side-section { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; overflow: hidden }
-.side-sec-title { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; padding: 10px 14px 8px; border-bottom: 1px solid var(--border) }
-.side-sec-sub   { font-size: 10px; color: var(--faint); font-weight: 400; text-transform: none; letter-spacing: 0; margin-left: 4px }
-.side-empty { font-size: 12px; color: var(--muted); padding: 14px; text-align: center }
+.side-section { background: var(--bg2); border: 1px solid var(--border); border-radius: 11px; overflow: hidden }
+.side-sec-title { font-size: 13px; font-weight: 700; color: var(--text); letter-spacing: -.01em; padding: 12px 16px 10px; border-bottom: 1px solid var(--border) }
+.side-sec-sub   { font-size: 11px; color: var(--muted); font-weight: 500; margin-left: 6px }
+.side-empty { font-size: 12px; color: var(--muted); padding: 20px; text-align: center; font-weight: 500 }
 
-.upcoming-row { display: flex; align-items: center; justify-content: space-between; padding: 8px 14px; border-bottom: 1px solid var(--border); gap: 8px }
+.upcoming-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; border-bottom: 1px solid var(--border); gap: 10px }
 .upcoming-row:last-child { border-bottom: none }
-.upcoming-name { font-size: 12px; font-weight: 600; color: var(--text) }
-.upcoming-pm   { font-size: 10px; color: var(--muted); margin-top: 1px }
-.upcoming-dday { font-size: 11px; font-weight: 700; font-family: 'DM Mono', monospace }
+.upcoming-name { font-size: 13px; font-weight: 700; color: var(--text); letter-spacing: -.01em }
+.upcoming-pm   { font-size: 11px; color: var(--text-sub); margin-top: 2px; font-weight: 500 }
+.upcoming-dday { font-size: 12px; font-weight: 800; letter-spacing: -.01em }
 .upcoming-dday.red    { color: var(--red) }
 .upcoming-dday.yellow { color: var(--yellow) }
 .upcoming-dday.muted  { color: var(--muted) }
 
-.side-event { display: flex; align-items: center; gap: 8px; padding: 8px 14px; cursor: pointer; border-bottom: 1px solid var(--border); transition: background .12s }
+.side-event { display: flex; align-items: center; gap: 10px; padding: 10px 16px; cursor: pointer; border-bottom: 1px solid var(--border); transition: background .12s }
 .side-event:last-child { border-bottom: none }
 .side-event:hover { background: var(--bg3) }
-.sev-indicator { width: 3px; height: 30px; border-radius: 2px; flex-shrink: 0 }
+.sev-indicator { width: 3px; height: 32px; border-radius: 2px; flex-shrink: 0 }
 .ind-done     { background: var(--green) }
-.ind-progress { background: #4a90d9 }
+.ind-progress { background: var(--primary) }
 .ind-risk     { background: var(--yellow) }
 .ind-overdue  { background: var(--red) }
 .ind-pending  { background: var(--muted) }
 .sev-info  { flex: 1; min-width: 0 }
-.sev-name  { font-size: 12px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
-.sev-meta  { font-size: 10px; color: var(--muted); margin-top: 2px }
-.sev-badge { flex-shrink: 0; font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px }
+.sev-name  { font-size: 13px; font-weight: 700; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: -.01em }
+.sev-meta  { font-size: 11px; color: var(--text-sub); margin-top: 2px; font-weight: 500 }
+.sev-badge { flex-shrink: 0; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 6px }
 .badge-done     { background: var(--green-dim); color: var(--green) }
-.badge-progress { background: rgba(74,144,217,.12);  color: #2a72c8 }
+.badge-progress { background: var(--primary-dim); color: var(--primary) }
 .badge-risk     { background: var(--yellow-dim); color: var(--yellow) }
 .badge-overdue  { background: var(--red-dim);   color: var(--red) }
 .badge-pending  { background: var(--bg4);       color: var(--muted) }
 
 /* 팝업 */
-.ev-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 500; display: flex; align-items: center; justify-content: center }
-.ev-popup   { background: var(--bg2); border: 1px solid var(--border2); border-radius: 12px; width: 380px; max-width: 90vw; overflow: hidden }
-.ev-popup-header { padding: 18px 20px 14px; border-bottom: 1px solid var(--border); position: relative }
-.ev-type-tag { display: inline-block; font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 4px; margin-bottom: 6px }
+.ev-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.5); backdrop-filter: blur(4px); z-index: 500; display: flex; align-items: center; justify-content: center }
+.ev-popup   { background: var(--bg2); border: 1px solid var(--border2); border-radius: 14px; width: 440px; max-width: 90vw; overflow: hidden; box-shadow: var(--shadow-lg) }
+.ev-popup-header { padding: 22px 24px 18px; border-bottom: 1px solid var(--border); position: relative }
+.ev-type-tag { display: inline-block; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 6px; margin-bottom: 10px }
 .tag-done     { background: var(--green-dim); color: var(--green) }
-.tag-progress { background: rgba(74,144,217,.12);  color: #2a72c8 }
+.tag-progress { background: var(--primary-dim); color: var(--primary) }
 .tag-risk     { background: var(--yellow-dim); color: var(--yellow) }
 .tag-overdue  { background: var(--red-dim);   color: var(--red) }
 .tag-pending  { background: var(--bg4);       color: var(--muted) }
-.ev-popup-name { font-size: 15px; font-weight: 700; color: var(--text); padding-right: 24px }
-.ev-close { position: absolute; top: 16px; right: 16px; background: none; border: none; color: var(--muted); cursor: pointer; font-size: 14px }
-.ev-popup-body { padding: 14px 20px 18px; display: flex; flex-direction: column; gap: 9px }
-.ev-row  { display: flex; align-items: center; gap: 12px; font-size: 13px }
-.ev-key  { color: var(--muted); font-size: 11px; width: 52px; flex-shrink: 0 }
-.mono    { font-family: 'DM Mono', monospace }
+.ev-popup-name { font-size: 18px; font-weight: 800; color: var(--text); padding-right: 32px; letter-spacing: -.02em }
+.ev-close { position: absolute; top: 20px; right: 20px; background: none; border: none; color: var(--muted); cursor: pointer; font-size: 18px }
+.ev-popup-body { padding: 18px 24px 22px; display: flex; flex-direction: column; gap: 12px }
+.ev-row  { display: flex; align-items: center; gap: 14px; font-size: 14px; color: var(--text); font-weight: 500 }
+.ev-key  { color: var(--muted); font-size: 13px; width: 64px; flex-shrink: 0; font-weight: 500 }
+.mono    { font-weight: 600 }
+
+@media (max-width: 1200px) {
+  .cal-body { grid-template-columns: 1fr }
+  .side-panel { display: grid; grid-template-columns: repeat(2, 1fr); overflow: visible }
+}
+@media (max-width: 1024px) {
+  .cal-page { padding: 28px 20px }
+  .side-panel { grid-template-columns: 1fr }
+}
 </style>

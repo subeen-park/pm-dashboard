@@ -1,8 +1,14 @@
-echo "node_modules/
+.gitignore · GITIGNORE
+node_modules/
 frontend/node_modules/
+frontend/dist/
 backend/data/webhook.json
 backend/data/logs.json
 __pycache__/
 *.pyc
 .env
-.DS_Store" > .gitignore
+*.env
+.env.*
+!.env.example
+.DS_Store
+ 
