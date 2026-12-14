@@ -33,9 +33,10 @@
 
         <div class="field">
           <label>항목 (그룹)</label>
-          <select v-model="form.group" :disabled="lockAll">
-            <option v-for="g in GROUPS" :key="g">{{ g }}</option>
-          </select>
+          <input v-model.trim="form.group" list="tf-groups" placeholder="예: 설계, 개발" :disabled="lockAll" />
+          <datalist id="tf-groups">
+            <option v-for="g in groupOptions" :key="g" :value="g" />
+          </datalist>
         </div>
         <div class="field">
           <label>파트</label>
@@ -66,8 +67,8 @@
           </div>
         </div>
         <div class="field">
-          <label>진행률(%)</label>
-          <input type="number" v-model.number="form.progress" min="0" max="100" :disabled="isBusy" />
+          <label>진행률(%) <span v-if="progressLocked" class="lock-tag" :title="lockMsg">잠김</span></label>
+          <input type="number" v-model.number="form.progress" min="0" max="100" :disabled="isBusy || progressLocked" :title="progressLocked ? lockMsg : ''" />
         </div>
 
         <div class="field">
@@ -80,11 +81,12 @@
           <span v-if="errors.endDate" class="err-msg">{{ errors.endDate }}</span>
         </div>
         <div class="field" style="grid-column:span 2">
-          <label>상태</label>
+          <label>상태 <span v-if="progressLocked" class="lock-tag">잠김</span></label>
           <div class="status-seg">
             <button v-for="o in STATUS_OPTIONS" :key="o" type="button" :class="{ on: curStatus === o }"
-                    :disabled="isBusy" @click="pickStatus(o)">{{ o }}</button>
+                    :disabled="isBusy || progressLocked" @click="pickStatus(o)">{{ o }}</button>
           </div>
+          <span v-if="progressLocked" class="lock-note">{{ lockMsg }}</span>
         </div>
         <div class="field" style="grid-column:1/-1">
           <label>메모</label>
@@ -122,7 +124,7 @@ import { today, addDays, GROUPS, STATUS_OPTIONS, chosenStatus, statusPatch } fro
 import ConfirmModal from './ConfirmModal.vue'
 import { api } from '../api/index.js'
 import { splitPeople } from '../wbsKit.js'
-import { canDelete } from '../auth.js'
+import { canDelete, canChangeStatus, PROGRESS_LOCK_MSG } from '../auth.js'
 
 let usersCache = null   // 가입자 목록 (창을 열 때마다 다시 받지 않게)
 
@@ -136,7 +138,9 @@ const def = () => ({
 export default {
   name: 'TaskForm',
   components: { ConfirmModal },
-  props: { modelValue: Boolean, editTask: Object, projectId: String, limited: { type: Boolean, default: false } },
+  props: { modelValue: Boolean, editTask: Object, projectId: String, limited: { type: Boolean, default: false },
+    preset: { type: Object, default: null },           // 새 업무 기본값 (항목·날짜 등)
+    groups: { type: Array, default: () => [] } },      // 이 프로젝트에 이미 있는 항목들
   emits: ['update:modelValue', 'save', 'delete'],
   data() {
     return {
@@ -152,6 +156,10 @@ export default {
   computed: {
     isBusy() { return this.isSaving || this.isDeleting },
     lockAll() { return this.isBusy || this.limited },
+    // 진행률·상태: 업무를 추가한 사람이나 관리자·PM만 (새 업무는 내가 추가하는 거라 가능)
+    progressLocked() { return !!this.editTask && !canChangeStatus(this.editTask) },
+    lockMsg() { return PROGRESS_LOCK_MSG },
+    groupOptions() { return [...new Set([...this.groups, ...GROUPS])] },
     pickedNames() { return splitPeople(this.form.assignee) },
     // 담당자 칸에 있지만 가입하지 않은 이름 (엑셀 업로드 등)
     outsiders() { const names = this.users.map(u => u.name); return this.pickedNames.filter(n => !names.includes(n)) },
@@ -164,7 +172,7 @@ export default {
     },
     modelValue(v) {
       if (!v) { this.isSaving = false; this.isDeleting = false; this.confirmDelete = false }
-      if (v && !this.editTask) { this.form = def(); this.errors = {} }
+      if (v && !this.editTask) { this.form = { ...def(), ...(this.preset || {}) }; this.errors = {} }
       if (v) { this.pickerOpen = false; this.loadUsers() }
     },
   },
@@ -239,6 +247,8 @@ export default {
 .pp-item input { width: 16px !important; height: 16px; flex: none; accent-color: var(--primary) }
 .pp-done { width: 100%; margin-top: 4px; padding: 8px; border: none; border-radius: 7px; background: var(--primary-dim); color: var(--primary); font-weight: 700; font-size: 13px; cursor: pointer; font-family: inherit }
 .status-seg { display: flex; gap: 6px }
+.lock-tag { margin-left: 4px; padding: 1px 6px; border-radius: 5px; background: var(--bg4); color: var(--text-sub); font-size: 11px; font-weight: 700 }
+.lock-note { display: block; margin-top: 6px; font-size: 12.5px; color: var(--muted) }
 .status-seg button {
   flex: 1; padding: 9px 0; border-radius: 8px; border: 1px solid var(--border2); background: var(--bg2);
   font-size: 13.5px; font-weight: 600; color: var(--text-sub); cursor: pointer; font-family: inherit;

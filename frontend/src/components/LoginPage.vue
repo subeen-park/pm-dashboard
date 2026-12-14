@@ -21,12 +21,18 @@
           <input id="lp-name" v-model.trim="form.name" autocomplete="name" placeholder="예: 홍길동" :disabled="busy" />
         </div>
         <div v-if="mode === 'signup'" class="field">
-          <label>팀</label>
-          <div class="team-pick">
-            <button v-for="t in teams" :key="t.id" type="button" :class="{ on: form.teamId === t.id }"
-                    :disabled="busy" @click="form.teamId = t.id">{{ t.name }}</button>
-            <span v-if="!teams.length" class="team-empty">{{ teamsError || '팀 목록을 불러오는 중...' }}</span>
+          <label for="lp-team">팀</label>
+          <div class="team-select">
+            <select id="lp-team" v-model="form.teamId" :disabled="busy || !teams.length">
+              <option value="" disabled>{{ teams.length ? '팀을 선택하세요' : '팀 목록을 불러오는 중...' }}</option>
+              <option v-for="t in teams" :key="t.id" :value="t.id">{{ t.name }}</option>
+            </select>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
           </div>
+          <span v-if="teamsError" class="team-empty">
+            {{ teamsError }}
+            <button type="button" class="retry" @click="loadTeams">다시 시도</button>
+          </span>
         </div>
         <div class="field">
           <label for="lp-pw">비밀번호</label>
@@ -67,9 +73,15 @@ export default {
   },
   methods: {
     setMode(m) { this.mode = m; this.error = ''; if (m === 'signup' && !this.teams.length) this.loadTeams() },
+    // 무료 서버가 깨어나는 동안 실패할 수 있어서 몇 번 더 시도
     async loadTeams() {
       this.teamsError = ''
-      try { this.teams = await api.getTeams() } catch (e) { this.teamsError = '팀 목록을 못 불러왔어요. 새로고침해 주세요' }
+      for (let i = 0; i < 4; i++) {
+        try { this.teams = await api.getTeams(); return } catch (e) {
+          if (i === 3) this.teamsError = `팀 목록을 못 불러왔어요 (${e.message})`
+          else await new Promise(r => setTimeout(r, 4000))
+        }
+      }
     },
     validate() {
       const f = this.form
@@ -120,14 +132,18 @@ export default {
   font-size: 15px; color: var(--text); font-family: inherit; outline: none; transition: border-color .15s, background .15s;
 }
 .field input:focus { border-color: var(--primary); background: var(--bg2) }
-.team-pick { display: flex; flex-wrap: wrap; gap: 8px }
-.team-pick button {
-  flex: 1 1 0; min-width: 80px; padding: 11px 10px; border: 1px solid var(--border2); border-radius: 10px; background: var(--bg3);
-  font-size: 14.5px; font-weight: 600; color: var(--text-sub); cursor: pointer; font-family: inherit;
+.team-select { position: relative }
+.team-select select {
+  width: 100%; appearance: none; -webkit-appearance: none; padding: 12px 40px 12px 14px;
+  border: 1px solid var(--border2); border-radius: 10px; background: var(--bg3);
+  font-size: 15px; color: var(--text); font-family: inherit; outline: none; cursor: pointer;
 }
-.team-pick button:hover:not(:disabled) { background: var(--bg2); color: var(--text) }
-.team-pick button.on { border-color: var(--primary); background: var(--primary-dim); color: var(--primary); font-weight: 800 }
-.team-empty { font-size: 13px; color: var(--muted); padding: 8px 0 }
+.team-select select:focus { border-color: var(--primary); background: var(--bg2) }
+.team-select select:invalid, .team-select select option[value=""] { color: var(--muted) }
+.team-select select:disabled { cursor: default; opacity: .7 }
+.team-select svg { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); color: var(--text-sub); pointer-events: none }
+.team-empty { font-size: 13px; color: var(--muted); padding: 8px 0; line-height: 1.6 }
+.retry { margin-left: 6px; border: none; background: none; color: var(--primary); font-weight: 700; font-size: 13px; cursor: pointer; font-family: inherit; padding: 0 }
 .error { background: var(--red-dim); color: var(--red); font-size: 13.5px; font-weight: 600; padding: 10px 12px; border-radius: 9px; margin: 2px 0 12px }
 .submit {
   width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 6px;

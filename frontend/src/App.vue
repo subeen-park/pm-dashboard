@@ -15,17 +15,28 @@
       </div>
     </div>
 
-    <header class="gnb">
+    <header class="gnb" :class="{ scrolled }">
       <div class="gnb-inner">
         <div class="logo" @click="goHome">
-          <span class="logo-mark"></span>
+          <span class="logo-mark">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><rect x="2" y="3" width="7" height="2.4" rx="1.2" fill="#fff"/><rect x="5" y="6.8" width="8" height="2.4" rx="1.2" fill="#fff" opacity=".85"/><rect x="3.5" y="10.6" width="5" height="2.4" rx="1.2" fill="#fff" opacity=".7"/></svg>
+          </span>
           <span class="logo-text">WBS Planner</span>
         </div>
-        <nav class="gnb-nav">
-          <div class="gnb-item" :class="{active: view==='home'}" @click="goHome">홈</div>
-          <div class="gnb-item" :class="{active: view==='list' || view==='detail'}" @click="goList">WBS 보드</div>
-          <div class="gnb-item gnb-sub" v-if="view==='detail' && selectedProject">› {{ selectedProject.name }}</div>
-          <div class="gnb-item" :class="{active: view==='calendar'}" @click="goPage('calendar')">캘린더</div>
+        <nav class="gnb-nav" ref="gnbNav">
+          <span class="gnb-pill" :style="pillStyle"></span>
+          <button class="gnb-item" :class="{active: view==='home'}" @click="goHome">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>
+            <span>홈</span>
+          </button>
+          <button class="gnb-item" :class="{active: view==='list' || view==='detail'}" @click="goList">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M4 6h9M8 12h12M6 18h8"/></svg>
+            <span>WBS 보드</span>
+          </button>
+          <button class="gnb-item" :class="{active: view==='calendar'}" @click="goPage('calendar')">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+            <span>캘린더</span>
+          </button>
         </nav>
         <div class="gnb-right">
           <span class="last-saved" v-if="lastSaved">{{ lastSaved }}</span>
@@ -33,16 +44,15 @@
             <svg v-if="theme==='dark'" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
             <svg v-else width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
           </button>
-          <button v-if="view==='list'||view==='detail'" class="btn btn-primary btn-sm" @click="showProjectForm=true">+ 새 프로젝트</button>
           <div class="user-wrap" ref="userWrap">
             <button class="user-btn" @click="userMenu = !userMenu" :aria-expanded="userMenu">
               <avatar-stack :value="user.name" :size="26" />
               <span class="user-name">{{ user.name }}</span>
-              <span class="role-tag" :class="'rt-' + user.role">{{ user.roleLabel }}</span>
+              <svg class="user-caret" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
             </button>
             <div v-if="userMenu" class="user-menu">
               <div class="um-head">
-                <div class="um-name">{{ user.name }}</div>
+                <div class="um-name">{{ user.name }} <span class="role-tag" :class="'rt-' + user.role">{{ user.roleLabel }}</span></div>
                 <div class="um-id">{{ user.loginId }} · {{ user.roleLabel }}</div>
               </div>
               <button class="um-item" @click="userMenu = false; showUsers = true">{{ admin ? '팀원 관리' : '팀원 목록' }}</button>
@@ -55,152 +65,20 @@
       </div>
     </header>
 
+    <main class="view-wrap">
+    <transition name="page" mode="out-in">
     <!-- 홈 -->
-    <div v-if="view==='home'" class="home-page">
-      <div class="home-inner">
+    <home-view v-if="view==='home'" key="home" :projects="projects" :loading="projectsLoading" :user-name="authUserName"
+      @open-board="openBoard" @new="showProjectForm=true" @go="goPage" />
 
-        <!-- 상단 인사 -->
-        <section class="hero">
-          <h1 class="hero-title">프로젝트 일정을 한 화면에서 관리해보세요.</h1>
-          <p class="hero-desc">
-            진행 중인 WBS, 담당자, 마감일, 지연 여부를 한눈에 확인합니다.<br>
-            엑셀 파일은 그대로 업로드할 수 있고, 수정은 보드에서 바로 반영됩니다.
-          </p>
-
-          <div class="hero-stats">
-            <div class="stat">
-              <div class="stat-num">{{ projects.length }}</div>
-              <div class="stat-label">진행 중 프로젝트</div>
-            </div>
-            <div class="stat">
-              <div class="stat-num">{{ totalTasks }}</div>
-              <div class="stat-label">전체 태스크</div>
-            </div>
-            <div class="stat">
-              <div class="stat-num" :class="{ 'stat-warn': overdueCount > 0 }">{{ overdueCount }}</div>
-              <div class="stat-label">지연 태스크</div>
-            </div>
-          </div>
-        </section>
-
-        <!-- 현재 작업 중인 프로젝트 -->
-        <section class="active-section">
-          <div class="section-head">
-            <div>
-              <h2 class="section-title">현재 작업 중</h2>
-              <p class="section-sub">진행 중인 프로젝트의 간트 미리보기입니다. 클릭하면 상세 간트 차트가 열립니다.</p>
-            </div>
-            <button class="btn btn-outline" @click="goList">
-              전체 WBS 보드 →
-            </button>
-          </div>
-
-          <div v-if="projectsLoading" class="skeleton-list">
-            <div v-for="n in 3" :key="n" class="skeleton-card"></div>
-          </div>
-
-          <div v-else-if="activeProjects.length === 0" class="empty-state">
-            <div class="empty-title">진행 중인 프로젝트가 없습니다</div>
-            <div class="empty-sub">새 프로젝트를 등록하거나 엑셀 파일을 업로드해보세요.</div>
-            <button class="btn btn-primary" @click="goList" style="margin-top:14px">WBS 보드로 이동</button>
-          </div>
-
-          <div v-else class="active-grid">
-            <div
-              v-for="p in activeProjects"
-              :key="p.id"
-              class="active-card"
-              @click="selectProject(p)"
-            >
-              <div class="ac-head">
-                <div class="ac-title">
-                  <span class="ac-dot" :class="'ac-dot-' + (p.status || 'pending')"></span>
-                  {{ p.name }}
-                </div>
-                <span class="ac-badge" :class="'ac-badge-' + (p.status || 'pending')">{{ statusLabel(p.status) }}</span>
-              </div>
-              <div class="ac-meta">
-                <span>PM {{ p.pm || '-' }}</span>
-                <span class="ac-sep">·</span>
-                <span>마감 {{ p.endDate || '-' }}</span>
-                <span class="ac-sep">·</span>
-                <span>태스크 {{ p.total || 0 }}건</span>
-              </div>
-              <div class="ac-progress">
-                <div class="ac-progress-head">
-                  <span class="ac-progress-label">진행률</span>
-                  <span class="ac-progress-val">{{ p.progress || 0 }}%</span>
-                </div>
-                <div class="ac-progress-bar">
-                  <div class="ac-progress-fill" :style="{width: (p.progress||0) + '%'}"></div>
-                </div>
-              </div>
-              <div class="ac-mini-gantt">
-                <div class="ac-gantt-label">최근 7일 · 다가올 7일</div>
-                <div class="ac-gantt-track">
-                  <div
-                    v-for="(bar, i) in miniGantt(p)"
-                    :key="i"
-                    class="ac-gantt-bar"
-                    :class="bar.cls"
-                    :style="{ left: bar.left + '%', width: bar.width + '%' }"
-                    :title="bar.title"
-                  ></div>
-                  <div class="ac-gantt-today"></div>
-                </div>
-                <div class="ac-gantt-axis">
-                  <span>-7d</span>
-                  <span>오늘</span>
-                  <span>+7d</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- 메뉴 소개 -->
-        <section class="features">
-          <div class="features-head">
-            <h2 class="section-title">기능 안내</h2>
-          </div>
-          <div class="feature-grid">
-            <div class="feature-card" @click="goList">
-              <div class="feature-num">01</div>
-              <div class="feature-title">WBS 보드</div>
-              <div class="feature-desc">프로젝트별 태스크를 그룹·담당자·일정별로 관리합니다. 엑셀 파일을 그대로 업로드할 수 있어요.</div>
-              <div class="feature-link">보드 열기 →</div>
-            </div>
-            <div class="feature-card" @click="goPage('calendar')">
-              <div class="feature-num">02</div>
-              <div class="feature-title">팀 캘린더</div>
-              <div class="feature-desc">휴가·출장·회의 같은 팀 일정을 공유 캘린더로 관리하고, 프로젝트 마감일도 함께 확인합니다.</div>
-              <div class="feature-link">캘린더 열기 →</div>
-            </div>
-            <div class="feature-card" @click="goList">
-              <div class="feature-num">03</div>
-              <div class="feature-title">간트 차트</div>
-              <div class="feature-desc">주차·월 단위로 태스크의 흐름을 시각화합니다. 계획과 실행을 함께 비교할 수 있어요.</div>
-              <div class="feature-link">보드에서 확인 →</div>
-            </div>
-          </div>
-        </section>
-
-        <footer class="footer">
-          <div class="footer-left">WBS Planner · 팀 일정 관리</div>
-          <div class="footer-right">
-            <span class="footer-dot"></span>
-            서비스 정상 운영 중
-          </div>
-        </footer>
-
-      </div>
-    </div>
-
-    <w-b-s-list v-if="view==='list'" :projects="projects" :loading="projectsLoading"
-      @select="selectProject" @new="showProjectForm=true" @edit="editProj" @delete="deleteProject" />
-    <w-b-s-detail v-if="view==='detail' && selectedProject" :project="selectedProject" :logs="logs"
+    <w-b-s-list v-else-if="view==='list'" key="list" :projects="projects" :loading="projectsLoading"
+      @select="selectProject" @new="showProjectForm=true" @edit="editProj" @delete="deleteProject"
+      @toast="showToast" @refresh="loadProjects" />
+    <w-b-s-detail v-else-if="view==='detail' && selectedProject" key="detail" :project="selectedProject" :logs="logs"
       @back="goList" @edit-project="editProj" @toast="showToast" @reload-logs="loadLogs" @refresh-projects="loadProjects" />
-    <team-calendar v-if="view==='calendar'" @toast="showToast" />
+    <team-calendar v-else-if="view==='calendar'" key="calendar" @toast="showToast" />
+    </transition>
+    </main>
 
     <project-form v-model="showProjectForm" :edit-project="editingProject" @save="saveProject" @delete="deleteProject" />
 
@@ -230,6 +108,7 @@
 <script>
 import { api } from './api/index.js'
 import WBSList           from './components/WBSList.vue'
+import HomeView          from './components/HomeView.vue'
 import WBSDetail         from './components/WBSDetail.vue'
 import ProjectForm       from './components/ProjectForm.vue'
 import TeamCalendar      from './components/TeamCalendar.vue'
@@ -244,10 +123,10 @@ const STATUS_LABEL = {
 
 export default {
   name: 'App',
-  components: { WBSList, WBSDetail, ProjectForm, TeamCalendar, LoginPage, UserAdmin, AvatarStack },
+  components: { WBSList, HomeView, WBSDetail, ProjectForm, TeamCalendar, LoginPage, UserAdmin, AvatarStack },
   data() {
     return {
-      view: 'home',
+      view: 'home', scrolled: false, pillStyle: { opacity: 0 },
       projects: [], selectedProject: null, logs: [],
       showProjectForm: false, editingProject: null,
       lastSaved: '', toasts: [],
@@ -259,6 +138,7 @@ export default {
     }
   },
   computed: {
+    authUserName() { return (auth.user && auth.user.name) || '' },
     user()   { return auth.user },
     editor() { return canEdit() },
     admin()  { return isAdmin() },
@@ -284,6 +164,10 @@ export default {
     window.addEventListener('hashchange', this.onHashChange)
     window.addEventListener('wbs-auth-expired', this.onAuthExpired)
     document.addEventListener('click', this.closeUserMenu)
+    window.addEventListener('scroll', this.onScroll, { passive: true })
+    window.addEventListener('resize', this.movePill)
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => this.movePill())
+    this.$nextTick(this.movePill)
     // 저장된 로그인 확인 (서버가 잠들어 있으면 깨우는 동안 안내)
     if (getToken()) {
       const wakeTimer = setTimeout(() => { this.serverWaking = true }, 3000)
@@ -298,8 +182,23 @@ export default {
     window.removeEventListener('hashchange', this.onHashChange)
     window.removeEventListener('wbs-auth-expired', this.onAuthExpired)
     document.removeEventListener('click', this.closeUserMenu)
+    window.removeEventListener('scroll', this.onScroll)
+    window.removeEventListener('resize', this.movePill)
+  },
+  watch: {
+    view() { this.$nextTick(this.movePill) },
+    user(v) { if (v) this.$nextTick(this.movePill) },
   },
   methods: {
+    onScroll() { this.scrolled = window.scrollY > 4 },
+    // 선택된 메뉴 뒤 흰 알약을 미끄러지듯 옮김
+    movePill() {
+      const nav = this.$refs.gnbNav
+      const el = nav && nav.querySelector('.gnb-item.active')
+      if (!el) { this.pillStyle = { opacity: 0 }; return }
+      const first = this.pillStyle.opacity === 0
+      this.pillStyle = { opacity: 1, width: el.offsetWidth + 'px', transform: `translateX(${el.offsetLeft}px)`, transition: first ? 'none' : undefined }
+    },
     async startApp() {
       if (!location.hash || location.hash === '#') location.hash = 'home'
       this.applyHash()
@@ -346,7 +245,7 @@ export default {
       this.projectsLoading = true
       try {
         this.projects = await api.getProjects()
-        this.lastSaved = new Date().toLocaleTimeString('ko', { hour:'2-digit', minute:'2-digit' }) + ' 업데이트'
+        this.lastSaved = new Date().toLocaleTimeString('ko', { hour:'2-digit', minute:'2-digit' }) + ' 저장됨'
         if (this.selectedProject) {
           const updated = this.projects.find(p => p.id === this.selectedProject.id)
           if (updated) this.selectedProject = updated
@@ -357,6 +256,10 @@ export default {
     async loadLogs() { try { this.logs = await api.getLogs() } catch(e) {} },
     selectProject(proj) { this.selectedProject = proj; this.view = 'detail'; location.hash = 'detail' },
     goHome()      { this.view = 'home'; this.selectedProject = null; location.hash = 'home' },
+    openBoard(id) {
+      try { sessionStorage.setItem('wbs-board-project', id || 'all') } catch (e) { /* 무시 */ }
+      this.goList()
+    },
     goList()      { this.view = 'list'; this.selectedProject = null; location.hash = 'list' },
     goPage(page)  { this.view = page;  this.selectedProject = null; location.hash = page  },
     onHashChange() {
@@ -517,78 +420,59 @@ body{
   -webkit-font-smoothing:antialiased;
   letter-spacing:-.01em;
 }
-.app{display:grid;grid-template-rows:auto 1fr;min-height:100vh}
+.app{display:grid;grid-template-rows:auto 1fr;grid-template-columns:minmax(0,1fr);min-height:100vh;background:color-mix(in srgb, var(--primary) 9%, var(--bg))}
 
-/* ── GNB ── */
+/* ── GNB: 반투명 상단 막대 ── */
 .gnb{
-  background:var(--bg2);
-  border-bottom:1px solid var(--border);
-  height:56px;
-  position:sticky;top:0;z-index:100;
-  transition:background .25s,border-color .25s;
+  height:60px;position:sticky;top:0;z-index:100;
+  /* 평소엔 페이지 배경과 이어지게 경계 없이, 스크롤하면 반투명 유리 + 옅은 그림자 */
+  background:color-mix(in srgb, var(--primary) 9%, var(--bg));
+  transition:background .25s, box-shadow .25s;
 }
-.gnb-inner{
-  max-width:1400px;margin:0 auto;
-  height:100%;padding:0 32px;
-  display:flex;align-items:center;gap:0;
+.gnb.scrolled{
+  background:color-mix(in srgb, color-mix(in srgb, var(--primary) 9%, var(--bg)) 62%, transparent);
+  -webkit-backdrop-filter:saturate(170%) blur(20px);backdrop-filter:saturate(170%) blur(20px);
+  box-shadow:0 1px 0 color-mix(in srgb, var(--text) 6%, transparent), 0 6px 20px rgba(15,23,42,.05);
 }
-.logo{
-  display:flex;align-items:center;gap:9px;
-  font-size:15px;font-weight:800;color:var(--text);
-  letter-spacing:-.025em;
-  margin-right:40px;white-space:nowrap;
-  cursor:pointer;user-select:none;
-}
+.view-wrap{min-width:0}
+.page-enter-active{transition:opacity .22s ease, transform .26s cubic-bezier(.2,.8,.2,1)}
+.page-leave-active{transition:opacity .12s ease}
+.page-enter-from{opacity:0;transform:translateY(8px)}
+.page-leave-to{opacity:0}
+@media (prefers-reduced-motion: reduce){.page-enter-active,.page-leave-active{transition:none}.page-enter-from{transform:none}}
+.gnb-inner{height:100%;padding:0 3%;display:flex;align-items:center;gap:28px}
+.logo{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:800;color:var(--text);letter-spacing:-.03em;white-space:nowrap;cursor:pointer;user-select:none}
 .logo-mark{
-  width:20px;height:20px;
-  background:var(--primary);
-  border-radius:6px;
-  position:relative;
-  flex-shrink:0;
+  width:28px;height:28px;border-radius:8px;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(145deg, color-mix(in srgb, var(--primary) 70%, #7cc4ff), var(--primary));
+  box-shadow:0 2px 6px color-mix(in srgb, var(--primary) 35%, transparent), inset 0 1px 0 rgba(255,255,255,.25);
 }
-.logo-mark::after{
-  content:'';position:absolute;
-  top:4px;left:4px;right:4px;bottom:4px;
-  background:var(--bg2);
-  border-radius:1.5px;
-}
-
-.gnb-nav{display:flex;align-items:stretch;gap:2px;flex:1;height:100%}
+.gnb-nav{position:relative;display:flex;align-items:center;gap:2px;padding:3px;border-radius:12px;background:color-mix(in srgb, var(--text) 5%, transparent)}
+.gnb-pill{position:absolute;top:3px;left:0;height:34px;border-radius:9px;background:var(--bg2);box-shadow:0 1px 3px rgba(15,23,42,.12),0 0 0 .5px rgba(15,23,42,.06);transition:transform .38s cubic-bezier(.3,.8,.25,1), width .38s cubic-bezier(.3,.8,.25,1);pointer-events:none}
 .gnb-item{
-  padding:0 14px;
-  font-size:14px;
-  font-weight:500;
-  color:var(--muted);
-  cursor:pointer;
-  transition:color .15s;
-  white-space:nowrap;
-  display:flex;align-items:center;
-  position:relative;
-  letter-spacing:-.01em;
+  display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 14px;border:none;border-radius:9px;background:none;
+  font-size:14px;font-weight:600;color:var(--text-sub);font-family:inherit;cursor:pointer;white-space:nowrap;letter-spacing:-.01em;
+  position:relative;z-index:1;transition:color .25s;
 }
+.gnb-item svg{opacity:.75}
 .gnb-item:hover{color:var(--text)}
-.gnb-item.active{color:var(--primary);font-weight:700}
-.gnb-item.active::after{
-  content:'';position:absolute;
-  bottom:-1px;left:14px;right:14px;height:2px;
-  background:var(--primary);
-  border-radius:1px;
-}
-.gnb-sub{color:var(--muted)!important;font-size:12px;cursor:default;font-weight:500}
-.gnb-sub::after{display:none!important}
-
-.gnb-right{display:flex;align-items:center;gap:10px;margin-left:auto}
+.gnb-item.active{color:var(--text)}
+.gnb-item svg{transition:color .25s,opacity .25s}
+.gnb-item.active svg{opacity:1;color:var(--primary)}
+.gnb-right{display:flex;align-items:center;justify-content:flex-end;gap:6px;margin-left:auto}
 .auth-wait{min-height:100vh;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center}
 .user-wrap{position:relative}
-.user-btn{display:flex;align-items:center;gap:8px;padding:4px 10px 4px 4px;border:1px solid var(--border);border-radius:99px;background:var(--bg2);cursor:pointer;font-family:inherit}
-.user-btn:hover{background:var(--bg3)}
+.user-btn{display:flex;align-items:center;gap:8px;height:38px;padding:0 10px 0 5px;border:none;border-radius:99px;background:none;cursor:pointer;font-family:inherit;color:var(--muted)}
+.user-btn:hover{background:color-mix(in srgb, var(--text) 5%, transparent)}
+.user-caret{flex-shrink:0}
 .user-name{font-size:14px;font-weight:700;color:var(--text)}
 .role-tag{font-size:11px;font-weight:700;padding:2px 7px;border-radius:5px;background:var(--bg4);color:var(--text-sub)}
 .rt-admin{background:var(--primary-dim);color:var(--primary)}
 .rt-pm{background:var(--green-dim);color:var(--green)}
 .user-menu{position:absolute;right:0;top:calc(100% + 8px);width:220px;background:var(--bg2);border:1px solid var(--border2);border-radius:12px;box-shadow:var(--shadow-lg);padding:6px;z-index:300}
 .um-head{padding:10px 10px 8px}
-.um-name{font-size:15px;font-weight:800;color:var(--text)}
+.um-name{font-size:15px;font-weight:800;color:var(--text);display:flex;align-items:center;gap:7px}
 .um-id{font-size:12.5px;color:var(--muted);margin-top:2px}
 .um-item{width:100%;text-align:left;border:none;background:none;padding:9px 10px;border-radius:8px;font-size:14px;font-weight:500;color:var(--text);cursor:pointer;font-family:inherit}
 .um-item:hover{background:var(--bg3)}
@@ -602,15 +486,15 @@ body{
 .pw-modal input:focus{border-color:var(--primary);background:var(--bg2)}
 .pw-err{background:var(--red-dim);color:var(--red);font-size:13px;font-weight:600;padding:9px 11px;border-radius:8px}
 .pw-actions{display:flex;justify-content:flex-end;gap:8px}
-.last-saved{font-size:11px;color:var(--muted);white-space:nowrap;font-family:'JetBrains Mono',monospace}
+.last-saved{font-size:12.5px;color:var(--muted);white-space:nowrap;margin-right:4px;font-variant-numeric:tabular-nums}
 .icon-btn{
-  background:transparent;border:1px solid var(--border);
-  color:var(--muted);border-radius:8px;
+  background:transparent;border:1px solid transparent;
+  color:var(--muted);border-radius:10px;
   width:34px;height:34px;
   display:flex;align-items:center;justify-content:center;
   cursor:pointer;transition:all .15s;
 }
-.icon-btn:hover{background:var(--bg3);color:var(--text);border-color:var(--border2)}
+.icon-btn:hover{background:color-mix(in srgb, var(--text) 5%, transparent);color:var(--text)}
 
 /* ── 공통 버튼 ── */
 .btn{
@@ -951,8 +835,10 @@ body{
   .hero-stats{flex-direction:column;gap:20px;padding:20px}
   .stat{border:none;padding:0;margin:0;flex-direction:row;align-items:baseline;gap:12px}
   .stat-num{font-size:28px}
-  .gnb-inner{padding:0 20px}
-  .logo{margin-right:24px;font-size:16px}
-  .gnb-item{padding:0 12px;font-size:14px}
+  .gnb-inner{padding:0 10px;gap:8px}
+  .logo-text,.user-name,.user-caret,.last-saved,.theme-btn{display:none}
+  .gnb-nav{margin:0 auto}
+  .gnb-item{padding:0 11px;font-size:13.5px;gap:5px}
+  .gnb-item svg{display:none}
 }
 </style>

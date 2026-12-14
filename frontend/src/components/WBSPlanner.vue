@@ -126,7 +126,7 @@
                     </td>
                     <td><avatar-stack :value="row.task.assignee" :size="22" show-name empty-text="미지정" /></td>
                     <td class="c st-cell">
-                      <button class="pill st-btn" :class="['sp-' + getStatus(row.task), { locked: !canChangeStatus(row.task) }]" :disabled="savingIds.includes(row.task.id) || !canChangeStatus(row.task)" :title="canChangeStatus(row.task) ? '상태 바꾸기' : '추가한 사람이나 담당자만 바꿀 수 있어요'" @click.stop="openStatus(row.task, $event)">
+                      <button class="pill st-btn" :class="['sp-' + getStatus(row.task), { locked: !canChangeStatus(row.task) }]" :disabled="savingIds.includes(row.task.id) || !canChangeStatus(row.task)" :title="canChangeStatus(row.task) ? '상태 바꾸기' : '업무를 추가한 사람이나 관리자·PM만 바꿀 수 있어요'" @click.stop="openStatus(row.task, $event)">
                         <span v-if="savingIds.includes(row.task.id)" class="mini-spin"></span>
                         {{ STATUS_LABEL[getStatus(row.task)] }}
                         <svg v-if="!savingIds.includes(row.task.id) && canChangeStatus(row.task)" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
@@ -150,7 +150,7 @@
                     <td class="c mono">{{ row.duration ? row.duration + '일' : '-' }}</td>
                     <td><div class="prog"><div class="pbar"><div class="pfill" :class="'pf-' + getStatus(row.task)" :style="{ width: (row.task.progress || 0) + '%' }"></div></div><span class="mono">{{ row.task.progress || 0 }}%</span></div></td>
                     <td class="c st-cell">
-                      <button class="pill st-btn" :class="['sp-' + getStatus(row.task), { locked: !canChangeStatus(row.task) }]" :disabled="savingIds.includes(row.task.id) || !canChangeStatus(row.task)" :title="canChangeStatus(row.task) ? '상태 바꾸기' : '추가한 사람이나 담당자만 바꿀 수 있어요'" @click.stop="openStatus(row.task, $event)">
+                      <button class="pill st-btn" :class="['sp-' + getStatus(row.task), { locked: !canChangeStatus(row.task) }]" :disabled="savingIds.includes(row.task.id) || !canChangeStatus(row.task)" :title="canChangeStatus(row.task) ? '상태 바꾸기' : '업무를 추가한 사람이나 관리자·PM만 바꿀 수 있어요'" @click.stop="openStatus(row.task, $event)">
                         <span v-if="savingIds.includes(row.task.id)" class="mini-spin"></span>
                         {{ STATUS_LABEL[getStatus(row.task)] }}
                         <svg v-if="!savingIds.includes(row.task.id) && canChangeStatus(row.task)" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>

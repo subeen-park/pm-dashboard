@@ -1,6 +1,9 @@
 import os, re, uuid, requests as req
-from dotenv import load_dotenv
-load_dotenv()   # backend/.env 에서 DATABASE_URL 등 읽어옴
+try:
+    from dotenv import load_dotenv
+    load_dotenv()   # 로컬: backend/.env 에서 DATABASE_URL 등 읽어옴 (Render는 환경변수 사용)
+except ImportError:
+    pass
 
 from flask import Flask, jsonify, request, g
 from flask_cors import CORS
@@ -57,6 +60,7 @@ def init_db():
                 ALTER TABLE tasks ADD COLUMN IF NOT EXISTS priority TEXT DEFAULT '';
                 ALTER TABLE tasks ADD COLUMN IF NOT EXISTS status_label TEXT DEFAULT '';
                 ALTER TABLE tasks ADD COLUMN IF NOT EXISTS created_by TEXT DEFAULT '';
+                ALTER TABLE tasks ADD COLUMN IF NOT EXISTS color TEXT DEFAULT '';
                 ALTER TABLE projects ADD COLUMN IF NOT EXISTS created_by TEXT DEFAULT '';
 
                 CREATE TABLE IF NOT EXISTS webhook (
@@ -181,6 +185,8 @@ def row_to_task(row):
         'priority':    row.get('priority', '')     if hasattr(row, 'get') else (row['priority']    if 'priority'    in row.keys() else ''),
         'statusLabel': row.get('status_label', '') if hasattr(row, 'get') else (row['status_label'] if 'status_label' in row.keys() else ''),
         'createdBy':   row.get('created_by', '') or '',
+        'color':       row.get('color', '') or '',
+        'projectId':   row.get('project_id', '') or '',
     }
 
 def diff_days(end_str):
@@ -577,6 +583,17 @@ def get_projects():
             rows = cur.fetchall()
             cur.execute("SELECT project_id, assignee FROM tasks WHERE assignee IS NOT NULL AND assignee <> ''")
             assignee_rows = cur.fetchall()
+            cur.execute("SELECT project_id, grp, start_date, end_date, progress FROM tasks ORDER BY created_at")
+            span_rows = cur.fetchall()
+    # 프로젝트별 항목(그룹) 기간 요약 — 목록 카드의 미니 간트용
+    spans = {}
+    for t in span_rows:
+        s_, e_ = t['start_date'] or t['end_date'], t['end_date'] or t['start_date']
+        if not s_: continue
+        groups = spans.setdefault(t['project_id'], {})
+        g_ = groups.setdefault(t['grp'] or '미분류', {'name': t['grp'] or '미분류', 'start': s_, 'end': e_, 'sum': 0, 'n': 0})
+        g_['start'] = min(g_['start'], s_, e_); g_['end'] = max(g_['end'], s_, e_)
+        g_['sum'] += t['progress'] or 0; g_['n'] += 1
     # 프로젝트별 작업자 이름 (많이 맡은 순)
     people = {}
     for a in assignee_rows:
@@ -590,6 +607,9 @@ def get_projects():
         p = row_to_project(r)
         counts = people.get(p['id'], {})
         p['assignees'] = sorted(counts, key=lambda n: (-counts[n], n))
+        p['timeline'] = [{'name': x['name'], 'start': x['start'], 'end': x['end'],
+                          'progress': round(x['sum'] / x['n']) if x['n'] else 0}
+                         for x in spans.get(p['id'], {}).values()]
         result.append({**p, **calc_stats(p['id'])})
     return jsonify(result)
 
@@ -645,6 +665,15 @@ def delete_project(pid):
     return jsonify({'ok': True})
 
 # ── tasks ─────────────────────────────────────────────────
+@app.route('/api/tasks', methods=['GET'])
+def get_all_tasks():
+    """WBS 보드 간트: 모든 프로젝트의 업무 (projectId 포함)"""
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute("SELECT * FROM tasks ORDER BY created_at")
+            rows = cur.fetchall()
+    return jsonify([row_to_task(r) for r in rows])
+
 @app.route('/api/projects/<pid>/tasks', methods=['GET'])
 def get_tasks(pid):
     with get_conn() as conn:
@@ -661,15 +690,15 @@ def create_task(pid):
     with get_conn() as conn:
         with conn.cursor() as cur:
             cur.execute(
-                "INSERT INTO tasks (id,project_id,grp,task,assignee,start_date,end_date,progress,note,jira,wbs_code,partname,priority,status_label,created_at,created_by) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+                "INSERT INTO tasks (id,project_id,grp,task,assignee,start_date,end_date,progress,note,jira,wbs_code,partname,priority,status_label,created_at,created_by,color) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
                 (tid, pid, d.get('group',''), d.get('task',''), d.get('assignee',''),
                  d.get('startDate',''), d.get('endDate',''), d.get('progress',0),
                  d.get('note',''), d.get('jira',''),
                  d.get('wbsCode',''), d.get('partname',''), d.get('priority',''), d.get('statusLabel',''),
-                 now, g.user['id'])
+                 now, g.user['id'], d.get('color', ''))
             )
         conn.commit()
-    return jsonify({**d, 'id': tid, 'createdBy': g.user['id']}), 201
+    return jsonify({**d, 'id': tid, 'projectId': pid, 'createdBy': g.user['id']}), 201
 
 def _task_owner(pid, tid):
     with get_conn() as conn:
@@ -679,17 +708,26 @@ def _task_owner(pid, tid):
 
 @app.route('/api/projects/<pid>/tasks/<tid>', methods=['PUT'])
 def update_task(pid, tid):
-    """수정은 로그인한 누구나 (삭제만 등록한 사람·관리자·PM)"""
+    """수정은 로그인한 누구나. 단 진행률·상태는 업무를 추가한 사람·관리자·PM만 (삭제도 동일)"""
     d = request.json or {}
     with get_conn() as conn:
         with conn.cursor() as cur:
+            cur.execute("SELECT progress, status_label, created_by FROM tasks WHERE id=%s AND project_id=%s", (tid, pid))
+            cur_row = cur.fetchone()
+            if not cur_row:
+                return jsonify({'error': '업무를 찾을 수 없습니다'}), 404
+            try: new_prog = int(d.get('progress', 0) or 0)
+            except (TypeError, ValueError): new_prog = 0
+            changed = new_prog != int(cur_row['progress'] or 0) or (d.get('statusLabel', '') or '') != (cur_row['status_label'] or '')
+            if changed and not is_editor() and cur_row['created_by'] != g.user['id']:
+                return forbidden('진행률은 업무를 추가한 사람이나 관리자·PM만 바꿀 수 있어요')
             cur.execute(
-                "UPDATE tasks SET grp=%s,task=%s,assignee=%s,start_date=%s,end_date=%s,progress=%s,note=%s,jira=%s,wbs_code=%s,partname=%s,priority=%s,status_label=%s WHERE id=%s AND project_id=%s",
+                "UPDATE tasks SET grp=%s,task=%s,assignee=%s,start_date=%s,end_date=%s,progress=%s,note=%s,jira=%s,wbs_code=%s,partname=%s,priority=%s,status_label=%s,color=%s WHERE id=%s AND project_id=%s",
                 (d.get('group',''), d.get('task',''), d.get('assignee',''),
                  d.get('startDate',''), d.get('endDate',''), d.get('progress',0),
                  d.get('note',''), d.get('jira',''),
                  d.get('wbsCode',''), d.get('partname',''), d.get('priority',''), d.get('statusLabel',''),
-                 tid, pid)
+                 d.get('color', ''), tid, pid)
             )
         conn.commit()
     return jsonify({'ok': True})

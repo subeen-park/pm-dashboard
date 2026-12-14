@@ -113,9 +113,9 @@
               <span class="bulk-name">{{ t.task }}</span>
             </div>
             <div class="bulk-control">
-              <input type="range" min="0" max="100" step="5" v-model.number="t.progress" class="bulk-slider" />
+              <input type="range" min="0" max="100" step="5" v-model.number="t.progress" class="bulk-slider" :disabled="!canChangeStatus(t)" :title="canChangeStatus(t) ? '' : lockMsg" />
               <span class="bulk-val">{{ t.progress }}%</span>
-              <select v-model.number="t.progress" class="bulk-select">
+              <select v-model.number="t.progress" class="bulk-select" :disabled="!canChangeStatus(t)">
                 <option v-for="p in [0,10,20,30,40,50,60,70,80,90,100]" :key="p" :value="p">{{ p }}%</option>
               </select>
             </div>
@@ -189,7 +189,7 @@
 <script>
 import { api } from '../api/index.js'
 import { getStatus, statusPatch } from '../utils.js'
-import { canEdit, canEditTask, canChangeStatus } from '../auth.js'
+import { canEdit, canEditTask, canChangeStatus, PROGRESS_LOCK_MSG } from '../auth.js'
 import WBSPlanner   from './WBSPlanner.vue'
 import WBSBoard     from './WBSBoard.vue'
 import WBSWorkload  from './WBSWorkload.vue'
@@ -214,7 +214,7 @@ export default {
   data() {
     return {
       confirmBox: { open:false, title:'', desc:'', confirmText:'확인', variant:'default', loading:false, action:null },
-      tasks: [], activeTab: 'wbs', savingIds: [], formLimited: false, showForm: false, openMenu: '',
+      lockMsg: PROGRESS_LOCK_MSG, tasks: [], activeTab: 'wbs', savingIds: [], formLimited: false, showForm: false, openMenu: '',
       editingTask: null, taskSearch: '', TABS,
       isUploading: false, showUploadMenu: false,
       showSheetsModal: false, sheetsUrl: '',
@@ -264,6 +264,7 @@ export default {
     },
   },
   methods: {
+    canChangeStatus,
     async loadTasks() {
       this.tasksLoading = true
       this.tasks = await api.getTasks(this.project.id)
@@ -273,12 +274,8 @@ export default {
     openAdd()      { this.formLimited = false; this.editingTask = null; this.showForm = true },
     openEdit(task) {
       // 팀원은 내가 담당인 업무만 (진행률·상태만 바꾸는 창)
-      if (!canChangeStatus(task)) {
-        this.$emit('toast', { msg: '내가 추가했거나 담당인 업무만 바꿀 수 있어요', type: 'info' })
-        return
-      }
-      // 내가 추가한 업무(또는 관리자/PM)는 전부, 담당만 맡은 업무는 진행률·상태만
-      this.formLimited = !canEditTask(task)
+      // 수정은 누구나. 진행률·상태는 업무 창 안에서 권한에 따라 잠김
+      this.formLimited = false
       this.editingTask = {...task}; this.showForm = true
     },
 
@@ -401,7 +398,7 @@ export default {
         for (var i = 0; i < this.bulkTasks.length; i++) {
           var t = this.bulkTasks[i]
           var orig = this.tasks.find(function(o) { return o.id === t.id })
-          if (orig && orig.progress !== t.progress) {
+          if (orig && orig.progress !== t.progress && canChangeStatus(orig)) {
             await api.updateTask(this.project.id, t.id, Object.assign({}, orig, { progress: t.progress }))
           }
         }
@@ -498,7 +495,7 @@ export default {
     },
     // 표에서 상태 바로 바꾸기 — 화면 먼저 바꾸고 저장, 실패하면 되돌림
     async changeStatus({ task, label }) {
-      if (!canChangeStatus(task)) { this.$emit('toast', { msg: '내가 추가했거나 담당인 업무만 바꿀 수 있어요', type: 'info' }); return }
+      if (!canChangeStatus(task)) { this.$emit('toast', { msg: '업무를 추가한 사람이나 관리자·PM만 바꿀 수 있어요', type: 'info' }); return }
       const idx = this.tasks.findIndex(t => t.id === task.id)
       if (idx < 0 || this.savingIds.includes(task.id)) return
       const before = { ...this.tasks[idx] }

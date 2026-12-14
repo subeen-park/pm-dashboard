@@ -53,6 +53,7 @@ export const api = {
   deleteProject:  (id)          => http('DELETE', `/projects/${id}`),
   
   getTasks:       (pid)         => http('GET',    `/projects/${pid}/tasks`),
+  getAllTasks:    ()            => http('GET',    '/tasks'),
   createTask:     (pid, body)   => http('POST',   `/projects/${pid}/tasks`, body),
   updateTask:     (pid, tid, b) => http('PUT',    `/projects/${pid}/tasks/${tid}`, b),
   deleteTask:     (pid, tid)    => http('DELETE', `/projects/${pid}/tasks/${tid}`),
