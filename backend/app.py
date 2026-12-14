@@ -13,7 +13,10 @@ import secrets
 from apscheduler.schedulers.background import BackgroundScheduler
 from datetime import datetime, date, timedelta
 import psycopg2
+from psycopg2 import pool as _pg_pool
 from psycopg2.extras import RealDictCursor
+import threading, time
+from contextlib import contextmanager
 
 app = Flask(__name__)
 CORS(app)
@@ -21,8 +24,55 @@ CORS(app)
 # ── DB 연결 ───────────────────────────────────────────────
 DATABASE_URL = os.environ.get('DATABASE_URL', '')
 
+# ── DB 연결: 매번 새로 맺으면 (멀리 있는 Supabase라) 요청마다 몇 초씩 걸려서, 맺어 둔 연결을 다시 씀 ──
+_pool = None
+_pool_lock = threading.Lock()
+
+def _get_pool():
+    global _pool
+    if _pool is None:
+        with _pool_lock:
+            if _pool is None:
+                _pool = _pg_pool.ThreadedConnectionPool(
+                    1, 8, DATABASE_URL, cursor_factory=RealDictCursor, connect_timeout=10,
+                    keepalives=1, keepalives_idle=30, keepalives_interval=10, keepalives_count=3)
+    return _pool
+
+_last_used = {}
+
+def _alive(conn):
+    if conn.closed:
+        return False
+    # 최근에 쓴 연결은 확인 없이 바로 사용 (확인도 왕복 시간이 들어서)
+    if time.time() - _last_used.get(id(conn), 0) < 30:
+        return True
+    try:
+        with conn.cursor() as c:
+            c.execute('SELECT 1')
+        conn.rollback()
+        return True
+    except Exception:
+        return False
+
+@contextmanager
 def get_conn():
-    return psycopg2.connect(DATABASE_URL, cursor_factory=RealDictCursor)
+    """with get_conn() as conn: — 끝나면 commit(오류면 rollback) 후 연결을 풀에 돌려줌"""
+    p = _get_pool()
+    conn = p.getconn()
+    if not _alive(conn):                # 오래 쉬어서 끊긴 연결이면 새로
+        p.putconn(conn, close=True)
+        conn = p.getconn()
+    broken = False
+    try:
+        yield conn
+        conn.commit()
+    except Exception:
+        try: conn.rollback()
+        except Exception: broken = True
+        raise
+    finally:
+        _last_used[id(conn)] = time.time()
+        p.putconn(conn, close=broken or bool(conn.closed))
 
 def init_db():
     """앱 시작 시 테이블 없으면 자동 생성"""
