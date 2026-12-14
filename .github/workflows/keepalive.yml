@@ -1,0 +1,23 @@
+name: keep-alive
+
+# Render 무료 서버는 15분 동안 요청이 없으면 잠들고, Supabase 무료 DB는 일주일 쉬면 멈춤.
+# 10분마다 DB까지 닿는 가벼운 요청을 보내서 둘 다 깨어 있게 함.
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Ping backend (teams 목록 = DB 조회 1번)
+        run: |
+          for i in 1 2 3; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 90 https://pm-dashboard-olpu.onrender.com/api/teams || true)
+            echo "try $i: HTTP $code"
+            [ "$code" = "200" ] && exit 0
+            sleep 20
+          done
+          echo "서버가 응답하지 않아요" && exit 1
